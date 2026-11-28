@@ -1,0 +1,37 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Databases & local private object storage
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+storage_data/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# ML artifacts & datasets
+ml/runs/
+ml/dataset/images/
+ml/dataset/labels/
+*.pt
+*.onnx
+
+# OS / Editor
+.DS_Store
+Thumbs.db

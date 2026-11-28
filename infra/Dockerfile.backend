@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY pyproject.toml ./
+COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
+
+RUN pip install --no-cache-dir . && \
+    useradd --create-home --uid 10001 civicfix && \
+    mkdir -p /app/storage_data && \
+    chown -R civicfix:civicfix /app
+
+USER civicfix
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

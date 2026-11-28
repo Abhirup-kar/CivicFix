@@ -1,0 +1,88 @@
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    container_name: civicfix-db
+    environment:
+      POSTGRES_DB: civicfix
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - civicfix-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d civicfix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
+    container_name: civicfix-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-civicfixminio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-civicfixminiosecret}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - civicfix-minio-data:/data
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    container_name: civicfix-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-localdev}@db:5432/civicfix
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-s3}
+      OBJECT_BUCKET: ${OBJECT_BUCKET:-civicfix-private-media}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-civicfixminio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-civicfixminiosecret}
+      AUTH_MODE: ${AUTH_MODE:-dev_local}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-staging-or-prod}
+      MEDIA_SIGNING_SECRET: ${MEDIA_SIGNING_SECRET:-change-me-media-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    container_name: civicfix-worker
+    command: ["python", "-m", "app.worker", "--interval", "3"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:-localdev}@db:5432/civicfix
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-s3}
+      OBJECT_BUCKET: ${OBJECT_BUCKET:-civicfix-private-media}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-civicfixminio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-civicfixminiosecret}
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.frontend
+    container_name: civicfix-proxy
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  civicfix-db-data:
+  civicfix-minio-data:

@@ -1,0 +1,2 @@
+image_id,origin,licence,consent_id,location_group,split,label_revision,lighting,is_negative,sanitized
+sample_neg_001.jpg,pilot_consented,CC0-1.0,CONSENT-2026-001,jadavpur_gate3,test,v1,daylight,true,true

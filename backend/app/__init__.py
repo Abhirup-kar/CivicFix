@@ -1,0 +1,1 @@
+"""CivicFix backend application package."""

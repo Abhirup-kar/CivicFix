@@ -1,0 +1,10 @@
+# CivicFix starter object-detection dataset config (YOLO normalized format)
+# Each label row: class_id x_center y_center width height (normalized to [0, 1])
+path: ./
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: pothole
+  1: garbage
